@@ -1,0 +1,30 @@
+[
+  {
+    "algorithm": "fixed",
+    "false_allows_vs_log": 954,
+    "false_denials_vs_log": 960,
+    "allowed": 1784,
+    "requests": 5000
+  },
+  {
+    "algorithm": "sliding_counter",
+    "false_allows_vs_log": 796,
+    "false_denials_vs_log": 604,
+    "allowed": 1982,
+    "requests": 5000
+  },
+  {
+    "algorithm": "sliding_log",
+    "false_allows_vs_log": 0,
+    "false_denials_vs_log": 0,
+    "allowed": 1790,
+    "requests": 5000
+  },
+  {
+    "algorithm": "token_bucket",
+    "false_allows_vs_log": 938,
+    "false_denials_vs_log": 532,
+    "allowed": 2196,
+    "requests": 5000
+  }
+]

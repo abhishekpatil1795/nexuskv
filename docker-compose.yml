@@ -1,0 +1,83 @@
+name: nexuskv
+
+x-nexus: &nexus
+  build: .
+  image: nexuskv:local
+  volumes:
+    - cluster-data:/state
+    - ./configs:/config:ro
+  environment: &runtime
+    NEXUS_FSYNC: ${NEXUS_FSYNC:-always}
+    NEXUS_REPLICA_ACK: ${NEXUS_REPLICA_ACK:-0}
+  stop_grace_period: 20s
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+x-worker: &worker
+  <<: *nexus
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health/live',timeout=2)"]
+    interval: 5s
+    timeout: 3s
+    retries: 6
+
+services:
+  p1:
+    <<: *worker
+    command: [--state, /state, --settings, /config/settings.json, worker, --node, p1, --host, 0.0.0.0, --membership, /config/cluster.json]
+  r1:
+    <<: *worker
+    command: [--state, /state, --settings, /config/settings.json, worker, --node, r1, --host, 0.0.0.0, --membership, /config/cluster.json]
+  p2:
+    <<: *worker
+    command: [--state, /state, --settings, /config/settings.json, worker, --node, p2, --host, 0.0.0.0, --membership, /config/cluster.json]
+  r2:
+    <<: *worker
+    command: [--state, /state, --settings, /config/settings.json, worker, --node, r2, --host, 0.0.0.0, --membership, /config/cluster.json]
+  p3:
+    <<: *worker
+    command: [--state, /state, --settings, /config/settings.json, worker, --node, p3, --host, 0.0.0.0, --membership, /config/cluster.json]
+  r3:
+    <<: *worker
+    command: [--state, /state, --settings, /config/settings.json, worker, --node, r3, --host, 0.0.0.0, --membership, /config/cluster.json]
+  gateway:
+    <<: *nexus
+    environment:
+      <<: *runtime
+      NEXUS_REQUIRE_AUTH: ${NEXUS_REQUIRE_AUTH:-0}
+      NEXUS_CLIENTS: ${NEXUS_CLIENTS:-}
+      NEXUS_ADMIN_TOKEN: ${NEXUS_ADMIN_TOKEN:-}
+    command: [--state, /state, --settings, /config/settings.json, gateway, --host, 0.0.0.0, --membership, /config/cluster.json]
+    ports:
+      - "${NEXUS_BIND:-127.0.0.1}:${NEXUS_HTTP_PORT:-3000}:3000"
+      - "${NEXUS_BIND:-127.0.0.1}:${NEXUS_TCP_PORT:-6380}:6380"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health/ready',timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=7d]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/nexus-dashboards:ro
+    ports: ["127.0.0.1:3001:3000"]
+
+volumes:
+  cluster-data:
+  prometheus-data:
+  grafana-data:

@@ -1,0 +1,15 @@
+{
+  "max_key": 1024,
+  "max_value": 1048576,
+  "cache_budget": 16777216,
+  "rate_budget": 4194304,
+  "eviction": "lru",
+  "fsync": "always",
+  "snapshot_seconds": 120,
+  "policies": {
+    "default": {"algorithm": "token_bucket", "capacity": 12, "window_ms": 1000, "refill_per_second": 4},
+    "fixed": {"algorithm": "fixed", "capacity": 20, "window_ms": 10000},
+    "exact": {"algorithm": "sliding_log", "capacity": 20, "window_ms": 10000},
+    "approx": {"algorithm": "sliding_counter", "capacity": 20, "window_ms": 10000}
+  }
+}

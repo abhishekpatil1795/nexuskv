@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "virtual_nodes": 256,
+  "nodes": {
+    "p1": "http://p1:8090", "r1": "http://r1:8090",
+    "p2": "http://p2:8090", "r2": "http://r2:8090",
+    "p3": "http://p3:8090", "r3": "http://r3:8090"
+  },
+  "shards": [
+    {"shard": "s1", "primary": "p1", "replica": "r1"},
+    {"shard": "s2", "primary": "p2", "replica": "r2"},
+    {"shard": "s3", "primary": "p3", "replica": "r3"}
+  ]
+}

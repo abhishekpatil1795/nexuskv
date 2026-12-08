@@ -1,0 +1,5 @@
+algorithm,false_allows_vs_log,false_denials_vs_log,allowed,requests
+fixed,954,960,1784,5000
+sliding_counter,796,604,1982,5000
+sliding_log,0,0,1790,5000
+token_bucket,938,532,2196,5000

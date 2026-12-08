@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NexusKV Console</title>
+<style>
+:root{color-scheme:dark;--bg:#101417;--panel:#171d21;--line:#293238;--fg:#e8efec;--muted:#a2b1b2;--accent:#73e4b4;--warn:#fbb986}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main,header>div{max-width:1180px;margin:auto;padding:0 24px}
+header{border-bottom:1px solid var(--line);background:#151a1d}header>div{height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:750;letter-spacing:.08em}.brand b{color:var(--accent)}
+main{padding-top:38px;padding-bottom:56px}.top{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:24px}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,42px);font-weight:650;letter-spacing:-.045em}h2{font-size:16px;font-weight:650}.muted{color:var(--muted)}form{display:flex;gap:8px}input,button{background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:7px;padding:8px 11px;font:inherit}input{width:155px}button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:19px}.label{color:var(--muted);font-size:13px}.value{display:block;font:600 clamp(23px,3vw,32px)/1.6 ui-monospace,monospace}.charts{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:14px}canvas{width:100%;height:174px;margin-top:10px;display:block}.topology{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;margin-top:12px}td,th{padding:10px 13px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;font-weight:500}tbody tr:last-child td{border-bottom:0}.ok{color:var(--accent)}.bad{color:var(--warn)}.bar{height:6px;border-radius:3px;background:var(--line);margin:10px 0 15px}.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}#notice{min-height:23px;margin-bottom:9px}@media(max-width:720px){.cards{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.top{align-items:start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div><span class="brand">NEXUS<b>KV</b></span><span class="muted" id="health" aria-live="polite">Connecting</span></div></header>
+<main>
+  <div class="top"><div><h1>Cluster overview</h1><p class="muted" id="membership">Awaiting cluster data</p></div>
+    <form id="auth"><input type="password" id="token" aria-label="Access token" placeholder="Access token" autocomplete="off"><button>Connect</button></form>
+  </div>
+  <p id="notice" class="bad" aria-live="polite"></p>
+  <section class="cards" aria-label="Live cluster metrics">
+    <div class="panel"><span class="label">Requests per second</span><strong class="value" id="rps">—</strong></div>
+    <div class="panel"><span class="label">Mean request latency</span><strong class="value" id="lat">—</strong></div>
+    <div class="panel"><span class="label">Primary memory</span><strong class="value" id="mem">—</strong></div>
+    <div class="panel"><span class="label">Peak replication lag</span><strong class="value" id="lag">—</strong></div>
+  </section>
+  <section class="charts"><div class="panel"><h2>Request throughput</h2><canvas id="throughput" role="img" aria-label="Recent requests per second"></canvas></div>
+    <div class="panel"><h2>Rate-limit decisions</h2><div id="quota" class="muted"></div><h2>Key distribution</h2><div id="distribution" class="muted"></div></div></section>
+  <section class="panel topology"><h2>Cluster topology</h2><table><thead><tr><th>Node</th><th>Shard</th><th>Role</th><th>Status</th><th>Keys</th><th>Offset</th><th>Lag</th></tr></thead><tbody id="nodes"></tbody></table></section>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const set = (id, value) => { byId(id).textContent = value; };
+const history = []; let auth = "", last, busy = false;
+const total = (nodes, field) => nodes.reduce((sum, node) => sum + (node[field] || 0), 0);
+function draw() {
+  const c = byId("throughput"), d = devicePixelRatio, w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  c.width = w*d; c.height = h*d;
+  const p = c.getContext("2d"); p.scale(d,d);
+  const peak = Math.max(1, ...history);
+  p.strokeStyle="#293238"; p.fillStyle="#a2b1b2"; p.font="11px system-ui";
+  for (let i=0;i<5;i++) {
+    const y=14+i*(h-30)/4;
+    p.beginPath(); p.moveTo(38,y); p.lineTo(w,y); p.stroke();
+    p.fillText((peak*(1-i/4)).toFixed(i===4 ? 0 : 1),0,y+4);
+  }
+  p.strokeStyle="#73e4b4"; p.lineWidth=2; p.beginPath();
+  history.forEach((n,i) => { const x=38+i*(w-43)/29, y=h-16-(h-30)*n/peak;
+    if (i===0) p.moveTo(x,y); else p.lineTo(x,y); });
+  p.stroke();
+}
+async function refresh() {
+  if (busy) return;
+  busy=true;
+  try {
+    const resp = await fetch("/v1/stats", {cache:"no-store", headers:auth ? {Authorization:"Bearer "+auth} : {}});
+    if (!resp.ok) throw Error(resp.status===401 ? "Enter your access token to view metrics." : "Cluster stats are unavailable.");
+    const data = await resp.json(), now = performance.now(), nodes = data.nodes, primaries = nodes.filter(n=>n.primary);
+    const rps=last ? Math.max(0,(data.requests-last.requests)/((now-last.now)/1000)) : 0;
+    last={now,requests:data.requests}; history.push(rps); if(history.length>30)history.shift(); draw();
+    set("notice",""); set("health",data.ready ? "● Ready" : "● Degraded"); byId("health").className=data.ready?"ok":"bad";
+    set("membership","Membership v"+data.version+" · "+primaries.length+" primary shard"+(primaries.length===1?"":"s"));
+    set("rps",rps.toFixed(1)); set("lat",data.mean_ms.toFixed(2)+" ms");
+    set("mem",((total(primaries,"cache_bytes")+total(primaries,"rate_bytes"))/1048576).toFixed(2)+" MiB");
+    set("lag",Math.max(0,...nodes.map(n=>n.replication_lag || 0))+" ops");
+    set("quota",total(primaries,"rate_allowed")+" allowed · "+total(primaries,"rate_rejected")+" denied · "+total(primaries,"rate_unavailable")+" unavailable");
+    const list=byId("distribution"); list.replaceChildren();
+    const keys=total(primaries,"keys");
+    primaries.forEach(n=>{
+      const label=document.createElement("div"); label.textContent=n.shard+" · "+(n.keys ?? "—")+" keys";
+      const bar=document.createElement("div"); bar.className="bar";
+      const fill=document.createElement("i"); fill.style.width=(keys?100*(n.keys||0)/keys:0)+"%"; bar.append(fill); list.append(label,bar);
+    });
+    byId("nodes").replaceChildren(...nodes.map(n=>{
+      const tr=document.createElement("tr");
+      [n.node,n.shard,n.primary?"Primary":"Replica",n.available?"Available":"Unavailable",n.keys,n.offset,n.replication_lag].forEach((s,i)=>{
+        const td=document.createElement("td");td.textContent=s??"—";
+        if(i===3)td.className=n.available?"ok":"bad";tr.append(td);
+      });return tr;
+    }));
+  } catch(err) { set("notice",err.message);set("health","Disconnected");byId("health").className="bad"; }
+  finally { busy=false; }
+}
+byId("auth").addEventListener("submit", e=>{ e.preventDefault();auth=byId("token").value;byId("token").value="";refresh(); });
+window.addEventListener("resize",draw);refresh();setInterval(refresh,2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+{
+  "environment": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "cpu_count": 3,
+    "seed": 37,
+    "keys": 160
+  },
+  "rows": [
+    {
+      "target": "cluster",
+      "durability": "always",
+      "workload": "hot",
+      "payload_bytes": 128,
+      "clients": 10,
+      "pipeline": 1,
+      "trial": 1,
+      "wall_seconds": 1.4578268200000366,
+      "warmup_seconds": 0.5,
+      "successes": 263,
+      "attempted": 263,
+      "operations_per_second": 180.40551620527424,
+      "p50_ms": 38.366093000149704,
+      "p95_ms": 112.33117000006132,
+      "p99_ms": 193.01471800008585,
+      "max_ms": 287.8069089999826,
+      "errors": 0,
+      "error_rate": 0.0,
+      "connection_errors": 0,
+      "telemetry_errors": 0,
+      "rate_allowed": 0,
+      "rate_denied": 0,
+      "server_cpu_percent_one_core": 92.96021391718209,
+      "load_generator_cpu_percent_one_core": 6.744233026698325,
+      "peak_server_rss_bytes": 357482496,
+      "max_replication_lag": 29,
+      "telemetry": [
+        {
+          "seconds": 0.09575232300016978,
+          "rss_bytes": 357330944,
+          "replication_lag": 6,
+          "key_count": 480
+        },
+        {
+          "seconds": 0.4620353840000462,
+          "rss_bytes": 357335040,
+          "replication_lag": 21,
+          "key_count": 480
+        },
+        {
+          "seconds": 0.7079212410001219,
+          "rss_bytes": 357376000,
+          "replication_lag": 29,
+          "key_count": 480
+        },
+        {
+          "seconds": 0.9837147410000853,
+          "rss_bytes": 357478400,
+          "replication_lag": 27,
+          "key_count": 480
+        },
+        {
+          "seconds": 1.2111539260001791,
+          "rss_bytes": 357482496,
+          "replication_lag": 25,
+          "key_count": 480
+        }
+      ],
+      "error_kinds": {}
+    },
+    {
+      "target": "cluster",
+      "durability": "always",
+      "workload": "hot",
+      "payload_bytes": 128,
+      "clients": 10,
+      "pipeline": 1,
+      "trial": 2,
+      "wall_seconds": 1.4847234130002107,
+      "warmup_seconds": 0.5,
+      "successes": 269,
+      "attempted": 269,
+      "operations_per_second": 181.17852634682055,
+      "p50_ms": 46.096110000007684,
+      "p95_ms": 120.35513499995432,
+      "p99_ms": 186.41040900001826,
+      "max_ms": 209.23370500008787,
+      "errors": 0,
+      "error_rate": 0.0,
+      "connection_errors": 0,
+      "telemetry_errors": 0,
+      "rate_allowed": 0,
+      "rate_denied": 0,
+      "server_cpu_percent_one_core": 116.89286198790609,
+      "load_generator_cpu_percent_one_core": 4.743880249675376,
+      "peak_server_rss_bytes": 357777408,
+      "max_replication_lag": 34,
+      "telemetry": [
+        {
+          "seconds": -0.394291770999871,
+          "rss_bytes": 357593088,
+          "replication_lag": 14,
+          "key_count": 480
+        },
+        {
+          "seconds": -0.06548363499996412,
+          "rss_bytes": 357617664,
+          "replication_lag": 24,
+          "key_count": 480
+        },
+        {
+          "seconds": 0.1959335880001163,
+          "rss_bytes": 357642240,
+          "replication_lag": 34,
+          "key_count": 480
+        },
+        {
+          "seconds": 0.41664471200010667,
+          "rss_bytes": 357666816,
+          "replication_lag": 31,
+          "key_count": 480
+        },
+        {
+          "seconds": 0.7112511980001273,
+          "rss_bytes": 357679104,
+          "replication_lag": 31,
+          "key_count": 480
+        },
+        {
+          "seconds": 0.9834711670000615,
+          "rss_bytes": 357765120,
+          "replication_lag": 25,
+          "key_count": 480
+        },
+        {
+          "seconds": 1.313479181000048,
+          "rss_bytes": 357777408,
+          "replication_lag": 24,
+          "key_count": 480
+        }
+      ],
+      "error_kinds": {}
+    },
+    {
+      "target": "cluster",
+      "durability": "always",
+      "workload": "hot",
+      "payload_bytes": 128,
+      "clients": 100,
+      "pipeline": 1,
+      "trial": 1,
+      "wall_seconds": 2.881420903999924,
+      "warmup_seconds": 0.5,
+      "successes": 45,
+      "attempted": 45,
+      "operations_per_second": 15.617294903889954,
+      "p50_ms": 1499.9807839999448,
+      "p95_ms": 2562.4542519999522,
+      "p99_ms": 2569.74075800008,
+      "max_ms": 2569.74075800008,
+      "errors": 0,
+      "error_rate": 0.0,
+      "connection_errors": 0,
+      "telemetry_errors": 0,
+      "rate_allowed": 0,
+      "rate_denied": 0,
+      "server_cpu_percent_one_core": 47.61312021509982,
+      "load_generator_cpu_percent_one_core": 1.9245617995387383,
+      "peak_server_rss_bytes": 357801984,
+      "max_replication_lag": 10,
+      "telemetry": [
+        {
+          "seconds": 1.0677200380000613,
+          "rss_bytes": 357797888,
+          "replication_lag": 0,
+          "key_count": 327
+        },
+        {
+          "seconds": 2.5619832530001077,
+          "rss_bytes": 357801984,
+          "replication_lag": 10,
+          "key_count": 480
+        }
+      ],
+      "error_kinds": {}
+    },
+    {
+      "target": "cluster",
+      "durability": "always",
+      "workload": "hot",
+      "payload_bytes": 128,
+      "clients": 100,
+      "pipeline": 1,
+      "trial": 2,
+      "wall_seconds": 1.9387470770000164,
+      "warmup_seconds": 0.5,
+      "successes": 201,
+      "attempted": 201,
+      "operations_per_second": 103.67520466415037,
+      "p50_ms": 402.7926909998314,
+      "p95_ms": 1199.4167190000553,
+      "p99_ms": 1522.6628109999183,
+      "max_ms": 1611.6141899999548,
+      "errors": 0,
+      "error_rate": 0.0,
+      "connection_errors": 0,
+      "telemetry_errors": 0,
+      "rate_allowed": 0,
+      "rate_denied": 0,
+      "server_cpu_percent_one_core": 136.54552501181672,
+      "load_generator_cpu_percent_one_core": 4.338353328962258,
+      "peak_server_rss_bytes": 358604800,
+      "max_replication_lag": 18,
+      "telemetry": [
+        {
+          "seconds": -0.1538734610001029,
+          "rss_bytes": 358604800,
+          "replication_lag": 3,
+          "key_count": 480
+        },
+        {
+          "seconds": 0.15039291599987337,
+          "rss_bytes": 358604800,
+          "replication_lag": 5,
+          "key_count": 480
+        },
+        {
+          "seconds": 0.6756614809999064,
+          "rss_bytes": 358604800,
+          "replication_lag": 18,
+          "key_count": 480
+        },
+        {
+          "seconds": 1.4896707769999011,
+          "rss_bytes": 358604800,
+          "replication_lag": 17,
+          "key_count": 480
+        }
+      ],
+      "error_kinds": {}
+    }
+  ]
+}

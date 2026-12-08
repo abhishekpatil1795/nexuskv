@@ -1,0 +1,29 @@
+[
+  {
+    "keys": 250,
+    "tracked_bytes": 81640,
+    "aof_recovery_ms": 5.2747229999567935,
+    "snapshot_recovery_ms": 1.4428540000608336,
+    "moved_keys": 140,
+    "moved_percent": 56.00000000000001,
+    "migration_ms": 45.92798299995593
+  },
+  {
+    "keys": 1000,
+    "tracked_bytes": 326890,
+    "aof_recovery_ms": 13.427587000023777,
+    "snapshot_recovery_ms": 5.0317349998749705,
+    "moved_keys": 534,
+    "moved_percent": 53.400000000000006,
+    "migration_ms": 60.611954000023616
+  },
+  {
+    "keys": 4000,
+    "tracked_bytes": 1310890,
+    "aof_recovery_ms": 59.933493000016824,
+    "snapshot_recovery_ms": 18.625185000018973,
+    "moved_keys": 2153,
+    "moved_percent": 53.825,
+    "migration_ms": 136.3225689999581
+  }
+]

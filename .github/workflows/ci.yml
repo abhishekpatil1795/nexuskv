@@ -1,0 +1,40 @@
+name: Verify NexusKV
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: python -m pip install -e '.[dev,bench]'
+      - run: ruff check src tests benchmarks scripts
+      - run: ruff format --check src tests benchmarks scripts
+      - run: mypy src
+      - run: pytest --cov=nexuskv --cov-report=term-missing
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose up --build -d --wait --wait-timeout 90
+      - run: |
+          curl -fsS http://127.0.0.1:3000/health/ready
+          curl -fsS -X PUT http://127.0.0.1:3000/v1/kv/ci -H 'Content-Type: application/json' -d '{"value_b64":"cGFzcw=="}'
+          curl -fsS http://127.0.0.1:3000/v1/kv/ci | grep -q cGFzcw==
+          curl -fsS http://127.0.0.1:3000/metrics | grep -q nexuskv_replication_lag
+          curl -fsS http://127.0.0.1:9090/-/ready
+          curl -fsS http://127.0.0.1:3001/api/health
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail=80
+      - if: always()
+        run: docker compose down -v
