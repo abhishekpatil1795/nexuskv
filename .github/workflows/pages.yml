@@ -26,6 +26,15 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Bundle Python engine
         run: python3 -m zipfile -c demo/engine.zip src/nexuskv
+      - name: Bundle browser Python runtime
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://registry.npmjs.org/pyodide/-/pyodide-0.27.7.tgz -o "$RUNNER_TEMP/pyodide.tgz"
+          echo '45449526585075f59f80ef615470a25e81be9d5650452e43f45ce0a4b27f55c80604b4802a83cbf244e23a29316c7426d6444849e59405dba51203b6eaaa5244  '"$RUNNER_TEMP/pyodide.tgz" | sha512sum --check
+          mkdir -p demo/runtime
+          tar -xzf "$RUNNER_TEMP/pyodide.tgz" -C demo/runtime --strip-components=1 \
+            package/pyodide.js package/pyodide.asm.js package/pyodide.asm.wasm \
+            package/pyodide-lock.json package/python_stdlib.zip
       - uses: actions/upload-pages-artifact@v3
         with:
           path: demo

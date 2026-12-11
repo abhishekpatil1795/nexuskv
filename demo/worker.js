@@ -1,4 +1,4 @@
-const runtime = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
+const runtime = new URL("runtime/", self.location.href).href;
 
 async function fetchAsset(name) {
   const response = await fetch(new URL(name, self.location.href));
