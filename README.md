@@ -20,6 +20,10 @@ flowchart LR
     API --> Prometheus --> Grafana
 ```
 
+## Live demo
+
+Try SET, GET, DEL, key expiration, and all four quota policies in the [NexusKV playground](https://abhishekpatil1795.github.io/nexuskv/). It runs the same Python storage, routing, and rate-limit modules in your browser. Data stays in the current session. The Docker quick start below runs the networked cluster with replication and persistence.
+
 ## Quick start
 
 Use Linux and Docker with Compose v2.

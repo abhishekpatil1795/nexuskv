@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Try the NexusKV Python storage engine and rate limiter in an interactive browser sandbox.">
+<title>NexusKV Playground</title>
+<style>
+:root{color-scheme:dark;--page:#101518;--panel:#182126;--border:#33424a;--text:#eef6f1;--muted:#b1bfbc;--accent:#80e7b5;--error:#ffb2a5;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--text);line-height:1.55}main,nav{max-width:1000px;margin:auto;padding:0 22px}header{border-bottom:1px solid var(--border);background:#151c20}nav{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:800;letter-spacing:.08em}.brand span,a{color:var(--accent)}main{padding-top:42px;padding-bottom:45px}h1,h2,p{margin:0}h1{font-size:clamp(2.4rem,7vw,4.4rem);letter-spacing:-.055em;line-height:1.08}h2{font-size:1.2rem}p{color:var(--muted)}.intro{max-width:650px;margin-top:10px}.status{margin:19px 0;color:var(--accent);min-height:24px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel,footer{border:1px solid var(--border);border-radius:14px;background:var(--panel);padding:21px}.panel p{margin:7px 0 16px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}label{display:grid;gap:4px;font-size:.9rem}input,select,button{min-width:0;font:inherit;color:var(--text);background:var(--page);border:1px solid var(--border);border-radius:7px;padding:9px 12px}button{cursor:pointer;font-weight:600}.primary{background:var(--accent);border-color:var(--accent);color:#10271c}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}button:disabled{opacity:.55;cursor:wait}button:hover:not(:disabled){border-color:var(--accent);filter:brightness(1.12)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}footer{margin-top:14px}.session{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}.session .actions{margin:0}pre{margin:14px 0 0;padding:13px;background:var(--page);border:1px solid var(--border);border-radius:8px;min-height:83px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--accent);font:14px/1.6 ui-monospace,monospace}.failure{color:var(--error)}@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding-top:27px}}
+</style>
+</head>
+<body>
+<header><nav><span class="brand">NEXUS<span>KV</span></span><a href="https://github.com/abhishekpatil1795/nexuskv">GitHub repository</a></nav></header>
+<main>
+  <h1>NexusKV playground</h1>
+  <p class="intro">Try key expiration and request quotas using the NexusKV Python engine. This browser sandbox uses an in-memory session and shows which shard each operation routes to.</p>
+  <p id="status" class="status" role="status">Loading Python engine…</p>
+  <div class="grid">
+    <section class="panel" aria-labelledby="cache-title">
+      <h2 id="cache-title">Key-value store</h2>
+      <p>Write a key, then advance the clock to see it expire.</p>
+      <div class="fields">
+        <label>Key <input id="key" value="session:42" maxlength="40"></label>
+        <label>TTL (seconds) <input id="ttl" type="number" min="1" step="1" value="10" placeholder="No expiry"></label>
+        <label class="wide">Value <input id="value" value="active" maxlength="1000"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" data-action="set" disabled>SET</button>
+        <button type="button" data-action="get" disabled>GET</button>
+        <button type="button" data-action="del" disabled>DEL</button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="rate-title">
+      <h2 id="rate-title">Rate limiter</h2>
+      <p>Send six requests to exhaust a five-request allowance. Each algorithm has its own quota.</p>
+      <label>Algorithm
+        <select id="policy">
+          <option value="fixed">Fixed window</option>
+          <option value="sliding_log">Sliding log</option>
+          <option value="sliding_counter">Sliding counter</option>
+          <option value="token_bucket">Token bucket</option>
+        </select>
+      </label>
+      <div class="actions"><button type="button" class="primary" data-action="rate" disabled>Send request</button></div>
+    </section>
+  </div>
+  <footer>
+    <div class="session">
+      <div><h2>Session</h2><p id="session">Clock +0 s · 0 keys</p></div>
+      <div class="actions">
+        <button type="button" data-action="advance" disabled>Advance 10 seconds</button>
+        <button type="button" data-action="reset" disabled>Reset session</button>
+      </div>
+    </div>
+    <pre id="result" aria-live="polite">Run an operation to see its result.</pre>
+  </footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const buttons = [...document.querySelectorAll("[data-action]")];
+const toggle = enabled => buttons.forEach(button => { button.disabled = !enabled; });
+const worker = new Worker("worker.js");
+function unavailable() {
+  toggle(false);
+  byId("status").textContent = "The Python engine could not load. Refresh to try again.";
+  byId("status").classList.add("failure");
+}
+worker.addEventListener("error", unavailable);
+worker.onmessage = ({ data }) => {
+  if (data.fatal) return unavailable();
+  if (data.ready) {
+    byId("status").textContent = "Engine ready";
+  } else {
+    const result = data.result;
+    const output = byId("result");
+    output.classList.toggle("failure", Boolean(result.error));
+    output.textContent = result.error ?? [
+      `Result  ${result.reply === null ? "(missing)" : JSON.stringify(result.reply)}`,
+      result.shard && `Route   ${result.shard}`,
+      result.remaining !== undefined && `Quota   ${result.remaining} left · retry in ${result.retry_ms} ms`,
+    ].filter(Boolean).join("\n");
+    if (result.elapsed !== undefined) {
+      byId("session").textContent = `Clock +${result.elapsed} s · ${result.keys} ${result.keys === 1 ? "key" : "keys"}`;
+    }
+  }
+  toggle(true);
+};
+for (const button of buttons) {
+  button.onclick = () => {
+    const action = button.dataset.action;
+    if (action === "set" && !byId("ttl").reportValidity()) return;
+    toggle(false);
+    worker.postMessage({
+      action, key: byId("key").value, value: byId("value").value,
+      ttl: byId("ttl").value, policy: byId("policy").value,
+    });
+  };
+}
+</script>
+</body>
+</html>
